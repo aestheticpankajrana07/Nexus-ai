@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus AI | Secure Access</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #040308;
+            --cyan: #00f3ff;
+            --cyan-dim: rgba(0,243,255,0.12);
+            --cyan-glow: rgba(0,243,255,0.45);
+            --purple: #b517ff;
+            --purple-dim: rgba(181,23,255,0.12);
+            --purple-glow: rgba(181,23,255,0.4);
+            --text: #f0eeff;
+            --muted: #6b6b7a;
+            --glass: rgba(12,10,22,0.55);
+            --border: rgba(255,255,255,0.07);
+            --ease: cubic-bezier(0.16,1,0.3,1);
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        h1, h2, .brand { font-family: 'Syne', sans-serif; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,243,255,0.15); border-radius: 99px; }
+
+        /* ── AMBIENT BG ── */
+        .orb {
+            position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+            filter: blur(80px); mix-blend-mode: screen;
+        }
+        .orb-1 { width: 600px; height: 600px; top: -15%; left: -10%; background: radial-gradient(circle, rgba(0,243,255,0.07) 0%, transparent 70%); animation: drift1 18s infinite alternate ease-in-out; }
+        .orb-2 { width: 500px; height: 500px; bottom: -10%; right: -5%; background: radial-gradient(circle, rgba(181,23,255,0.08) 0%, transparent 70%); animation: drift2 22s infinite alternate ease-in-out; }
+        .orb-3 { width: 300px; height: 300px; top: 40%; left: 40%; background: radial-gradient(circle, rgba(0,243,255,0.04) 0%, transparent 70%); animation: drift3 14s infinite alternate ease-in-out; }
+
+        @keyframes drift1 { to { transform: translate(40px, 60px) scale(1.1); } }
+        @keyframes drift2 { to { transform: translate(-30px, -50px) scale(1.08); } }
+        @keyframes drift3 { to { transform: translate(20px, -30px); } }
+
+        .grid {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: radial-gradient(ellipse 70% 70% at center, black 20%, transparent 80%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 70% at center, black 20%, transparent 80%);
+        }
+
+        /* ── SCREEN SYSTEM ── */
+        .screen {
+            position: absolute; inset: 0;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 10;
+            transition: opacity 0.55s var(--ease), transform 0.55s var(--ease), visibility 0.55s;
+        }
+        .screen.hidden { opacity: 0; transform: scale(0.97) translateY(8px); visibility: hidden; pointer-events: none; }
+
+        /* ── GLASS PANEL ── */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.06);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass::after {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent 0%, rgba(0,243,255,0.4) 40%, rgba(181,23,255,0.3) 70%, transparent 100%);
+        }
+
+        /* ── AUTH SCREEN ── */
+        #auth-screen .glass { width: 400px; padding: 44px 36px; text-align: center; }
+
+        .auth-icon {
+            width: 64px; height: 64px; margin: 0 auto 24px;
+            background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 30px var(--cyan-glow), 0 0 60px rgba(0,243,255,0.1);
+            font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: #040308;
+            position: relative;
+        }
+        .auth-icon::before {
+            content: '';
+            position: absolute; inset: -2px; border-radius: 18px;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            z-index: -1; opacity: 0.3; filter: blur(10px);
+        }
+
+        .auth-title { font-size: 24px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .auth-sub { font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 34px; }
+
+        .field { position: relative; margin-bottom: 20px; }
+
+        .field input {
+            width: 100%; background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px 20px; color: var(--text);
+            font-family: 'DM Mono', monospace; font-size: 14px;
+            letter-spacing: 4px; text-align: center;
+            outline: none; transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .field input:focus { border-color: rgba(0,243,255,0.5); box-shadow: 0 0 20px rgba(0,243,255,0.1); }
+        .field input::placeholder { color: rgba(255,255,255,0.18); letter-spacing: 2px; }
+
+        .btn-auth {
+            width: 100%; padding: 15px;
+            background: transparent; color: var(--cyan);
+            border: 1px solid rgba(0,243,255,0.5); border-radius: 12px;
+            font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+            letter-spacing: 3px; text-transform: uppercase;
+            cursor: pointer; position: relative; overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .btn-auth::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(0,243,255,0.15), rgba(181,23,255,0.08));
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .btn-auth:hover { border-color: var(--cyan); box-shadow: 0 0 25px var(--cyan-glow); color: #fff; }
+        .btn-auth:hover::before { opacity: 1; }
+        .btn-auth:active { transform: scale(0.98); }
+
+        .err { font-size: 12px; color: #ff4466; margin-top: 14px; letter-spacing: 1px; opacity: 0; transform: translateY(-6px); transition: all 0.3s ease; }
+        .err.show { opacity: 1; transform: translateY(0); }
+
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-7px)} 40%,80%{transform:translateX(7px)} }
+        .shake { animation: shake 0.4s ease; }
+
+        /* ── BOOT SCREEN ── */
+        #boot-screen .glass { width: 480px; padding: 48px 40px; }
+
+        .boot-header { font-family: 'Syne', sans-serif; font-size: 13px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 24px; }
+
+        .terminal { min-height: 140px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; margin-bottom: 32px; }
+
+        .boot-line {
+            font-size: 13px; color: var(--muted);
+            opacity: 0; transform: translateX(-10px);
+            animation: slideIn 0.4s var(--ease) forwards;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .boot-line::before { content: '›'; color: var(--cyan); flex-shrink: 0; }
+        .boot-line.success { color: #00ff99; }
+        .boot-line.success::before { content: '✓'; }
+        .boot-line.active { color: var(--cyan); }
+
+        @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+
+        .progress-track { height: 3px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--purple)); box-shadow: 0 0 10px var(--cyan); transition: width 0.35s ease; }
+
+        /* ── DASHBOARD ── */
+        #dashboard-screen { padding: 16px; align-items: stretch; }
+
+        .dash-wrap {
+            width: 100%; max-width: 980px; margin: 0 auto;
+            background: var(--glass); backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border: 1px solid var(--border); border-radius: 22px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column; overflow: hidden;
+            height: calc(100dvh - 32px);
+            position: relative;
+        }
+        .dash-wrap::after {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0,243,255,0.35), rgba(181,23,255,0.25), transparent);
+        }
+
+        .dash-nav {
+            padding: 16px 28px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.25); flex-shrink: 0;
+        }
+
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        .nav-logo {
+            width: 34px; height: 34px; background: var(--cyan); border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            color: #040308; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800;
+            box-shadow: 0 0 14px var(--cyan-glow);
+        }
+        .nav-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+
+        .nav-right { display: flex; align-items: center; gap: 18px; }
+        .status-pill {
+            display: flex; align-items: center; gap: 7px;
+            font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+        }
+        .dot-live { width: 7px; height: 7px; background: #00ff88; border-radius: 50%; box-shadow: 0 0 8px rgba(0,255,136,0.7); animation: pulse 2.5s infinite; }
+        @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,0.5)} 50%{box-shadow:0 0 0 6px rgba(0,255,136,0)} }
+
+        .btn-clear {
+            background: transparent; border: 1px solid var(--border); border-radius: 8px;
+            padding: 7px 14px; color: var(--muted); font-family: 'DM Mono', monospace;
+            font-size: 11px; letter-spacing: 1px; cursor: pointer; transition: all 0.25s;
+        }
+        .btn-clear:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+
+        /* Chat */
+        .chat-body { flex: 1; overflow-y: auto; padding: 28px 28px; display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth; }
+
+        .msg-row { display: flex; width: 100%; opacity: 0; transform: translateY(12px); animation: popIn 0.4s var(--ease) forwards; }
+        .msg-row.user { justify-content: flex-end; }
+        .msg-row.ai { justify-content: flex-start; }
+
+        @keyframes popIn { to { opacity: 1; transform: translateY(0); } }
+
+        .ai-ava {
+            width: 28px; height: 28px; flex-shrink: 0; align-self: flex-end; margin-right: 10px; margin-bottom: 2px;
+            background: rgba(0,243,255,0.08); border: 1px solid rgba(0,243,255,0.3);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+        .ai-ava svg { width: 14px; height: 14px; fill: var(--cyan); }
+
+        .bubble {
+            max-width: 72%; padding: 14px 18px; border-radius: 18px;
+            font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+        }
+        .msg-row.user .bubble {
+            background: linear-gradient(135deg, rgba(181,23,255,0.18), rgba(0,243,255,0.1));
+            border: 1px solid rgba(181,23,255,0.25); border-bottom-right-radius: 4px;
+        }
+        .msg-row.ai .bubble { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg-row.error .bubble { border-color: rgba(255,68,102,0.4); background: rgba(255,68,102,0.08); color: #ff4466; }
+
+        .typing { display: flex; gap: 5px; padding: 4px 2px; align-items: center; height: 22px; }
+        .ty-dot { width: 5px; height: 5px; background: var(--cyan); border-radius: 50%; animation: ty 1.3s infinite ease-in-out both; }
+        .ty-dot:nth-child(1){animation-delay:-0.3s} .ty-dot:nth-child(2){animation-delay:-0.15s}
+        @keyframes ty { 0%,80%,100%{transform:scale(0.4);opacity:0.3} 40%{transform:scale(1);opacity:1;box-shadow:0 0 6px var(--cyan)} }
+
+        /* Input */
+        .chat-foot { padding: 16px 28px; border-top: 1px solid var(--border); background: rgba(0,0,0,0.3); flex-shrink: 0; }
+        .input-shell {
+            display: flex; gap: 10px;
+            background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px; padding: 6px 6px 6px 18px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-shell:focus-within { border-color: rgba(0,243,255,0.35); box-shadow: 0 0 20px rgba(0,243,255,0.06); }
+
+        .msg-input {
+            flex: 1; background: transparent; border: none; color: var(--text);
+            font-family: 'DM Mono', monospace; font-size: 14px; outline: none; padding: 8px 0;
+        }
+        .msg-input::placeholder { color: var(--muted); }
+        .msg-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-send {
+            width: 42px; height: 42px; background: var(--cyan); border: none; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; flex-shrink: 0;
+            transition: box-shadow 0.3s, transform 0.2s;
+        }
+        .btn-send:hover:not(:disabled) { box-shadow: 0 0 20px var(--cyan-glow); transform: scale(1.05); }
+        .btn-send:disabled { background: rgba(255,255,255,0.15); cursor: not-allowed; }
+        .btn-send svg { width: 18px; height: 18px; fill: #040308; transform: translateX(1px); }
+        .btn-send:disabled svg { fill: rgba(255,255,255,0.4); }
+
+        @media (max-width: 640px) {
+            #auth-screen .glass { width: calc(100vw - 32px); padding: 32px 22px; }
+            #boot-screen .glass { width: calc(100vw - 32px); padding: 36px 22px; }
+            #dashboard-screen { padding: 0; }
+            .dash-wrap { border-radius: 0; height: 100dvh; }
+            .dash-nav { padding: 12px 16px; }
+            .chat-body { padding: 16px; }
+            .chat-foot { padding: 12px 14px; }
+            .bubble { max-width: 84%; font-size: 13px; }
+            .btn-clear { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="grid"></div>
+
+<!-- AUTH -->
+<div id="auth-screen" class="screen">
+    <div class="glass">
+        <div class="auth-icon">NX</div>
+        <h1 class="auth-title brand">Nexus AI</h1>
+        <p class="auth-sub">Authorized Access Only</p>
+        <div class="field">
+            <input type="password" id="passkey" placeholder="Enter System Passkey" autocomplete="off" spellcheck="false">
+        </div>
+        <button id="auth-btn" class="btn-auth">Authenticate</button>
+        <p id="auth-err" class="err">ACCESS DENIED — INVALID CREDENTIALS</p>
+    </div>
+</div>
+
+<!-- BOOT -->
+<div id="boot-screen" class="screen hidden">
+    <div class="glass">
+        <p class="boot-header">System Initialization</p>
+        <div class="terminal" id="terminal"></div>
+        <div class="progress-track">
+            <div class="progress-fill" id="boot-bar"></div>
+        </div>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard-screen" class="screen hidden">
+    <div class="dash-wrap">
+        <nav class="dash-nav">
+            <div class="nav-brand">
+                <div class="nav-logo">NX</div>
+                <span class="nav-name">NEXUS AI</span>
+            </div>
+            <div class="nav-right">
+                <div class="status-pill">
+                    <div class="dot-live"></div>
+                    <span>Online</span>
+                </div>
+                <button class="btn-clear" id="clear-btn">Clear</button>
+            </div>
+        </nav>
+
+        <main class="chat-body" id="chat"></main>
+
+        <footer class="chat-foot">
+            <div class="input-shell">
+                <input type="text" id="chat-input" class="msg-input" placeholder="Send a message..." autocomplete="off">
+                <button id="send-btn" class="btn-send" aria-label="Send">
+                    <svg viewBox="0 0 24 24"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<script>
+(function() {
+    const CFG = {
+        PASSKEY: "nexus.core",
+        API_KEY: "828e745b-635f-4f81-9f15-6a10ee7507e8",
+        API_URL: "https://api.sambanova.ai/v1/chat/completions",
+        MODEL: "Meta-Llama-3.1-8B-Instruct",
+        BOOT_STEPS: [
+            { text: "Bypassing firewall constraints...", delay: 300 },
+            { text: "Verifying neural credentials...", delay: 700 },
+            { text: "Establishing encrypted channel...", delay: 1200 },
+            { text: "Loading core heuristic modules...", delay: 1700 },
+            { text: "System fully initialized.", delay: 2200, success: true }
+        ],
+        SYSTEM_PROMPT: "You are Nexus AI, a highly advanced intelligence assistant. You are precise, insightful, and direct. You speak with authority and clarity. Keep responses concise unless depth is needed. You never break character."
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // ── Screens ──
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => {
+            s.classList.toggle('hidden', s.id !== id);
+        });
+    }
+
+    // ── Auth ──
+    const passkey = $('passkey');
+    const authBtn = $('auth-btn');
+    const authErr = $('auth-err');
+
+    function tryAuth() {
+        const val = passkey.value.trim();
+        if (val === CFG.PASSKEY) {
+            authErr.classList.remove('show');
+            showScreen('boot-screen');
+            runBoot();
+        } else {
+            authErr.classList.add('show');
+            passkey.classList.add('shake');
+            passkey.addEventListener('animationend', () => passkey.classList.remove('shake'), { once: true });
+            passkey.value = '';
+            passkey.focus();
+        }
+    }
+
+    authBtn.addEventListener('click', tryAuth);
+    passkey.addEventListener('keydown', e => { if (e.key === 'Enter') tryAuth(); });
+
+    // ── Boot ──
+    function runBoot() {
+        const terminal = $('terminal');
+        const bar = $('boot-bar');
+        const total = CFG.BOOT_STEPS.length;
+
+        CFG.BOOT_STEPS.forEach((step, i) => {
+            setTimeout(() => {
+                const line = document.createElement('div');
+                line.className = 'boot-line' + (step.success ? ' success' : (i === total - 1 ? '' : ' active'));
+                line.style.animationDelay = '0s';
+                line.textContent = step.text;
+                terminal.appendChild(line);
+                bar.style.width = ((i + 1) / total * 100) + '%';
+
+                if (i === total - 1) {
+                    setTimeout(() => {
+                        showScreen('dashboard-screen');
+                        addMessage('ai', 'Authentication accepted. Secure connection established with ' + CFG.MODEL + '. How may I assist you?');
+                        $('chat-input').focus();
+                    }, 500);
+                }
+            }, step.delay);
+        });
+    }
+
+    // ── Chat ──
+    const chat = $('chat');
+    const chatInput = $('chat-input');
+    const sendBtn = $('send-btn');
+    const clearBtn = $('clear-btn');
+
+    let history = [{ role: 'system', content: CFG.SYSTEM_PROMPT }];
+    let typing = false;
+
+    const avatarSVG = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2zM7.5 13A1.5 1.5 0 1 0 9 14.5 1.5 1.5 0 0 0 7.5 13zm9 0A1.5 1.5 0 1 0 18 14.5 1.5 1.5 0 0 0 16.5 13z"/></svg>`;
+
+    function addMessage(role, text, isError) {
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + role + (isError ? ' error' : '');
+        let inner = '';
+        if (role === 'ai') inner += `<div class="ai-ava">${avatarSVG}</div>`;
+        inner += `<div class="bubble">${escHtml(text)}</div>`;
+        row.innerHTML = inner;
+        chat.appendChild(row);
+        chat.scrollTop = chat.scrollHeight;
+        return row;
+    }
+
+    function addTyping() {
+        const row = document.createElement('div');
+        row.className = 'msg-row ai';
+        row.id = 'typing-indicator';
+        row.innerHTML = `<div class="ai-ava">${avatarSVG}</div><div class="bubble"><div class="typing"><div class="ty-dot"></div><div class="ty-dot"></div><div class="ty-dot"></div></div></div>`;
+        chat.appendChild(row);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function removeTyping() {
+        const el = $('typing-indicator');
+        if (el) el.remove();
+    }
+
+    function setInputState(disabled) {
+        chatInput.disabled = disabled;
+        sendBtn.disabled = disabled;
+        typing = disabled;
+    }
+
+    function escHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text || typing) return;
+
+        chatInput.value = '';
+        addMessage('user', text);
+        history.push({ role: 'user', content: text });
+        setInputState(true);
+        addTyping();
+
+        try {
+            const res = await fetch(CFG.API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + CFG.API_KEY
+                },
+                body: JSON.stringify({
+                    model: CFG.MODEL,
+                    messages: history,
+                    max_tokens: 1024,
+                    temperature: 0.7
+                })
+            });
+
+            if (!res.ok) throw new Error('API error: ' + res.status);
+
+            const data = await res.json();
+            const reply = data.choices?.[0]?.message?.content || 'No response received.';
+            history.push({ role: 'assistant', content: reply });
+            removeTyping();
+            addMessage('ai', reply);
+        } catch (err) {
+            removeTyping();
+            addMessage('ai', 'Connection error: ' + err.message + '. Please retry.', true);
+        } finally {
+            setInputState(false);
+            chatInput.focus();
+        }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+    clearBtn.addEventListener('click', () => {
+        chat.innerHTML = '';
+        history = [{ role: 'system', content: CFG.SYSTEM_PROMPT }];
+        addMessage('ai', 'Conversation cleared. Ready for new commands.');
+    });
+})();
+</script>
+</body>
+</html>
